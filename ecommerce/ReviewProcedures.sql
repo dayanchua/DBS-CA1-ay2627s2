@@ -5,6 +5,8 @@
 
 DROP PROCEDURE IF EXISTS public.create_review;
 DROP FUNCTION  IF EXISTS public.get_reviews;
+DROP PROCEDURE IF EXISTS public.update_review;
+DROP PROCEDURE IF EXISTS public.delete_review;
 
 -- ============================================================
 -- PROCEDURE: create_review
@@ -136,5 +138,147 @@ BEGIN
     JOIN public.product p ON p.id = r.product_id
     WHERE r.member_id = p_member_id
     ORDER BY r.updated_at DESC, r.id DESC;
+END;
+$$;
+-- ============================================================
+-- PROCEDURE: update_review
+-- Updates the rating and/or text of the member's OWN review.
+-- Pass NULL (or blank text) to keep the current value, so the
+-- member can change just the rating, just the text, or both.
+--
+-- Usage: CALL update_review(member_id, review_id, rating, 'text');
+--        CALL update_review(member_id, review_id, 3, NULL);  -- rating only
+-- ============================================================
+CREATE OR REPLACE PROCEDURE public.update_review(
+    p_member_id    INTEGER,
+    p_review_id    INTEGER,
+    p_rating       INTEGER DEFAULT NULL,
+    p_review_text  TEXT    DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner_id    INTEGER;
+    v_old_rating  INTEGER;
+    v_old_text    TEXT;
+    v_new_rating  INTEGER;
+    v_new_text    TEXT := NULLIF(trim(p_review_text), '');  -- blank counts as "not provided"
+BEGIN
+    -- 1. Required IDs
+    IF p_member_id IS NULL OR p_review_id IS NULL THEN
+        RAISE EXCEPTION 'Member ID and Review ID are required.';
+    END IF;
+
+    -- 2. Member must exist
+    IF NOT EXISTS (SELECT 1 FROM public.member WHERE id = p_member_id) THEN
+        RAISE EXCEPTION 'Member with ID % does not exist.', p_member_id
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    -- 3. Review must exist. FOR UPDATE locks the row until the procedure
+    --    finishes, so no one else can change it in the meantime.
+    SELECT member_id, rating, review_text
+      INTO v_owner_id, v_old_rating, v_old_text
+      FROM public.review
+     WHERE id = p_review_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review with ID % does not exist.', p_review_id
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    -- 4. Access control: only the author may update
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only update your own reviews.'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    -- 5. At least one field must be provided
+    IF p_rating IS NULL AND v_new_text IS NULL THEN
+        RAISE EXCEPTION 'Please provide a new rating and/or review text.';
+    END IF;
+
+    -- 6. Validate whichever fields were provided
+    IF p_rating IS NOT NULL AND p_rating NOT BETWEEN 1 AND 5 THEN
+        RAISE EXCEPTION 'Rating must be a whole number from 1 to 5.';
+    END IF;
+    IF v_new_text IS NOT NULL AND char_length(v_new_text) > 1000 THEN
+        RAISE EXCEPTION 'Review text cannot exceed 1000 characters (currently %).',
+            char_length(v_new_text);
+    END IF;
+
+    -- 7. Fill in unchanged fields with current values
+    v_new_rating := COALESCE(p_rating, v_old_rating);
+    v_new_text   := COALESCE(v_new_text, v_old_text);
+
+    -- 8. Reject an update that changes nothing (so updated_at stays accurate)
+    IF v_new_rating = v_old_rating AND v_new_text = v_old_text THEN
+        RAISE EXCEPTION 'No changes detected. The rating and text are the same as your current review.';
+    END IF;
+
+    -- 9. Apply the update and refresh "Last Updated"
+    UPDATE public.review
+       SET rating      = v_new_rating,
+           review_text = v_new_text,
+           updated_at  = NOW()
+     WHERE id = p_review_id;
+END;
+$$;
+
+-- ============================================================
+-- PROCEDURE: delete_review
+-- Deletes the member's OWN review together with all comments
+-- and replies on it. Returns how many comments were removed in
+-- p_comments_deleted.
+--
+-- Usage: CALL delete_review(member_id, review_id);
+-- ============================================================
+CREATE OR REPLACE PROCEDURE public.delete_review(
+    p_member_id  INTEGER,
+    p_review_id  INTEGER,
+    INOUT p_comments_deleted INTEGER DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner_id INTEGER;
+BEGIN
+    -- 1. Required IDs
+    IF p_member_id IS NULL OR p_review_id IS NULL THEN
+        RAISE EXCEPTION 'Member ID and Review ID are required.';
+    END IF;
+
+    -- 2. Member must exist
+    IF NOT EXISTS (SELECT 1 FROM public.member WHERE id = p_member_id) THEN
+        RAISE EXCEPTION 'Member with ID % does not exist.', p_member_id
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    -- 3. Review must exist (lock it while we work)
+    SELECT member_id INTO v_owner_id
+      FROM public.review
+     WHERE id = p_review_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review with ID % does not exist.', p_review_id
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    -- 4. Access control: only the author may delete
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only delete your own reviews.'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    -- 5. Delete all comments and replies on this review.
+    --    (fk_comment_review ON DELETE CASCADE would also do this; deleting
+    --    explicitly lets us report how many were removed.)
+    DELETE FROM public.comment WHERE review_id = p_review_id;
+    GET DIAGNOSTICS p_comments_deleted = ROW_COUNT;
+
+    -- 6. Delete the review
+    DELETE FROM public.review WHERE id = p_review_id;
 END;
 $$;
