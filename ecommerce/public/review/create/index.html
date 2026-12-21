@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Write a Review – HydroMax Shop</title>
+  <link rel="stylesheet" href="/product/retrieve/style.css"/>
+  <link rel="stylesheet" href="/review/review.css"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-icon">💧</span>
+      <span>HydroMax Shop</span>
+    </div>
+    <div class="nav-links">
+      <span class="nav-welcome">Welcome, <strong id="navUsername">User</strong></span>
+      <a href="/product/retrieve" class="nav-link">Products</a>
+      <a href="/review/retrieve/all" class="nav-link">My Reviews</a>
+      <a href="/review/create" class="nav-link active">Write a Review</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <h1>Write a Review</h1>
+      <p>Share your experience with a product from one of your completed orders</p>
+    </div>
+  </div>
+
+  <main class="main-content narrow">
+    <div id="message" class="message hidden"></div>
+
+    <!-- No "required"/"min" attributes on purpose: all validation is done by
+         the create_review stored procedure and its message is shown above. -->
+    <form id="createReviewForm" class="form-card" novalidate>
+      <h2 id="formTitle">Create Review</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="productId">Product Id</label>
+          <input type="number" id="productId" placeholder="e.g. 10"/>
+        </div>
+        <div class="form-group">
+          <label for="rating">Rating</label>
+          <select id="rating">
+            <option value="">Select rating</option>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4)</option>
+            <option value="3">★★★☆☆ (3)</option>
+            <option value="2">★★☆☆☆ (2)</option>
+            <option value="1">★☆☆☆☆ (1)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reviewText">Review Text</label>
+          <textarea id="reviewText" placeholder="What did you think of it?"></textarea>
+          <span class="form-hint">Up to 1000 characters</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submitBtn">Create</button>
+        <a href="/review/retrieve/all" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
+  </footer>
+
+  <script src="/review/common.js"></script>
+  <script src="/review/create/script.js"></script>
+</body>
+</html>
