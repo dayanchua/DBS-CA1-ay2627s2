@@ -7,6 +7,7 @@ DROP PROCEDURE IF EXISTS public.create_review;
 DROP FUNCTION  IF EXISTS public.get_reviews;
 DROP PROCEDURE IF EXISTS public.update_review;
 DROP PROCEDURE IF EXISTS public.delete_review;
+DROP FUNCTION  IF EXISTS public.get_product_reviews;
 
 -- ============================================================
 -- PROCEDURE: create_review
@@ -280,5 +281,49 @@ BEGIN
 
     -- 6. Delete the review
     DELETE FROM public.review WHERE id = p_review_id;
+END;
+$$;
+
+-- ============================================================
+-- FUNCTION: get_product_reviews
+-- Returns all reviews for one product (any member), with the
+-- reviewer's username and the number of visible comments,
+-- most recently updated first. Used by the product page.
+--
+-- Usage: SELECT * FROM get_product_reviews(product_id);
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.get_product_reviews(p_product_id INTEGER)
+RETURNS TABLE (
+    review_id        INTEGER,
+    member_id        INTEGER,
+    member_username  VARCHAR,
+    rating           INTEGER,
+    review_text      TEXT,
+    created_at       TIMESTAMP,
+    updated_at       TIMESTAMP,
+    comment_count    BIGINT
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    IF p_product_id IS NULL THEN
+        RAISE EXCEPTION 'Product ID is required.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.product p WHERE p.id = p_product_id) THEN
+        RAISE EXCEPTION 'Product with ID % does not exist.', p_product_id
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    RETURN QUERY
+    SELECT r.id, r.member_id, m.username, r.rating, r.review_text,
+           r.created_at, r.updated_at,
+           (SELECT COUNT(*) FROM public.comment c
+             WHERE c.review_id = r.id AND NOT c.is_deleted)
+      FROM public.review r
+      JOIN public.member m ON m.id = r.member_id
+     WHERE r.product_id = p_product_id
+     ORDER BY r.updated_at DESC, r.id DESC;
 END;
 $$;
