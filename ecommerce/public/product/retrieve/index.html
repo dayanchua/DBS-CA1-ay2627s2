@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>All Products – HydroMax Shop</title>
   <link rel="stylesheet" href="/product/retrieve/style.css"/>
+  <link rel="stylesheet" href="/review/review.css"/>
 </head>
 <body>
 
@@ -16,6 +17,7 @@
     </div>
     <div class="nav-links">
       <span class="nav-welcome">Welcome, <strong id="navUsername">User</strong></span>
+      <a href="/product/retrieve" class="nav-link">Products</a>
       <a href="/review/retrieve/all" class="nav-link">My Reviews</a>
       <a href="/review/create" class="nav-link">Write a Review</a>
       <button class="btn-logout" onclick="logout()">Logout</button>
@@ -25,13 +27,19 @@
   <!-- Page Header -->
   <div class="page-header">
     <div class="page-header-inner">
-      <h1>Our Products</h1>
-      <p>Discover our range of premium stainless steel bottles</p>
+      <h1 id="pageTitle">Our Products</h1>
+      <p id="pageSubtitle">Discover our range of premium stainless steel bottles</p>
     </div>
   </div>
 
   <!-- Main Content -->
   <main class="main-content">
+
+    <!-- Message -->
+    <div id="message" class="message hidden"></div>
+
+    <!-- ===== View 1: all products (/product/retrieve) ===== -->
+    <div id="productListView">
 
     <!-- Search & Filter Bar -->
     <div class="filter-bar">
@@ -65,9 +73,6 @@
       <span id="productCount">Loading products...</span>
     </div>
 
-    <!-- Message -->
-    <div id="message" class="message hidden"></div>
-
     <!-- Product Grid -->
     <div class="product-grid" id="productGrid">
       <!-- Skeleton loaders -->
@@ -79,12 +84,19 @@
       <div class="product-card skeleton"></div>
     </div>
 
+    </div>
+
+    <!-- ===== View 2: single product with reviews and comments
+              (/product/retrieve?productId=5) - filled in by script.js ===== -->
+    <div id="productDetailView" class="hidden"></div>
+
   </main>
 
   <footer class="footer">
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
   </footer>
 
+  <script src="/review/common.js"></script>
   <script src="/product/retrieve/script.js"></script>
 </body>
 </html>
