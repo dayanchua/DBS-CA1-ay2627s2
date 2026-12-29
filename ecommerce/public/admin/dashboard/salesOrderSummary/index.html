@@ -155,6 +155,10 @@
               <option value="total_amount">Total Amount (Highest First)</option>
               <option value="customer_name">Customer Name (A–Z)</option>
               <option value="status">Status</option>
+              <option value="total_quantity">Units Sold (Most First)</option>
+              <option value="order_count">Number of Orders (Most First)</option>
+              <option value="avg_order_value">Avg Order Value (Highest First)</option>
+              <option value="group_label">Group Name (A–Z)</option>
             </select>
           </div>
 
@@ -176,6 +180,47 @@
               <option value="COMPLETED">Completed</option>
               <option value="PACKING">Packing</option>
               <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+
+          <!-- Age Group Filter (member's age on the order date) -->
+          <div class="filter-group">
+            <label class="filter-label">Age Group</label>
+            <select id="ageGroupFilter" class="filter-input">
+              <option value="">All Ages</option>
+              <option value="Under 18">Under 18</option>
+              <option value="18-24">18–24</option>
+              <option value="25-34">25–34</option>
+              <option value="35-44">35–44</option>
+              <option value="45-54">45–54</option>
+              <option value="55+">55+</option>
+            </select>
+          </div>
+
+          <!-- Group By: changes what each row of the table summarises -->
+          <div class="filter-group">
+            <label class="filter-label">Summarise By</label>
+            <select id="groupBy" class="filter-input">
+              <option value="none">Order Line (detailed)</option>
+              <option value="order">Order</option>
+              <option value="product">Product (sales volume)</option>
+              <option value="category">Product Category</option>
+              <option value="member">Member (spending)</option>
+              <option value="gender">Gender</option>
+              <option value="age_group">Age Group</option>
+              <option value="month">Month</option>
+              <option value="status">Order Status</option>
+            </select>
+          </div>
+
+          <!-- Top N -->
+          <div class="filter-group">
+            <label class="filter-label">Show Top</label>
+            <select id="limitFilter" class="filter-input">
+              <option value="">All rows</option>
+              <option value="5">Top 5</option>
+              <option value="10">Top 10</option>
+              <option value="20">Top 20</option>
             </select>
           </div>
 
@@ -201,7 +246,8 @@
 
         <div class="table-wrapper">
           <table class="data-table" id="summaryTable">
-            <thead>
+            <!-- Headers change with "Summarise By" (set in script.js) -->
+            <thead id="summaryTableHead">
               <tr>
                 <th>Order ID</th>
                 <th>Order Date</th>

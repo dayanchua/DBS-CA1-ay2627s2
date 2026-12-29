@@ -429,6 +429,13 @@ body {
   color: #721c24;
 }
 
+.category-badge {
+  background: #e8f4fd;
+  color: #1b6ca8;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 /* Table placeholder */
 .table-placeholder {
   text-align: center;
