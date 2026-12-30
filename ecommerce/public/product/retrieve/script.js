@@ -26,6 +26,11 @@ document.addEventListener("DOMContentLoaded", () => {
 // comment. Calls POST /api/comment/create -> create_comment, which
 // does all the validation (e.g. the review author may not post a
 // top-level comment). Its message is shown under the review.
+//
+// NOTE: buttons call this as window.createComment(...). Inside an
+// onclick="..." attribute the browser checks the document object
+// first, and document.createComment() is a built-in DOM method, so a
+// plain createComment(...) would silently call that instead.
 // =============================================================
 async function createComment(reviewId, parentCommentId = null) {
   const inputId = parentCommentId ? `reply-input-${parentCommentId}` : `comment-input-${reviewId}`;
@@ -155,7 +160,7 @@ function renderReview(r) {
     ? `<p class="comment-note">You wrote this review, so you can reply to other members' comments but cannot post a top-level comment.</p>`
     : `<div class="comment-form">
          <textarea id="comment-input-${r.reviewId}" placeholder="Write a comment..."></textarea>
-         <button class="btn btn-primary btn-sm" onclick="createComment(${r.reviewId})">Post Comment</button>
+         <button class="btn btn-primary btn-sm" onclick="window.createComment(${r.reviewId})">Post Comment</button>
        </div>`;
 
   return `
@@ -251,7 +256,7 @@ function toggleReplyForm(reviewId, commentId) {
   slot.innerHTML = `
     <div class="comment-form reply-form">
       <textarea id="reply-input-${commentId}" placeholder="Write a reply..."></textarea>
-      <button class="btn btn-primary btn-sm" onclick="createComment(${reviewId}, ${commentId})">Post Reply</button>
+      <button class="btn btn-primary btn-sm" onclick="window.createComment(${reviewId}, ${commentId})">Post Reply</button>
       <button class="btn btn-secondary btn-sm" onclick="toggleReplyForm(${reviewId}, ${commentId})">Cancel</button>
     </div>`;
   document.getElementById(`reply-input-${commentId}`).focus();
