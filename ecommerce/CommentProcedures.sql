@@ -31,7 +31,9 @@ CREATE OR REPLACE PROCEDURE public.create_comment(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_comment_text    TEXT := trim(p_comment_text);
+    -- btrim with E' \t\r\n' strips spaces, tabs AND line breaks
+    -- (plain trim() only strips spaces)
+    v_comment_text    TEXT := btrim(p_comment_text, E' \t\r\n');
     v_review_author   INTEGER;
     v_parent_review   INTEGER;
     v_parent_author   INTEGER;

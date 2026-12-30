@@ -26,7 +26,9 @@ CREATE OR REPLACE PROCEDURE public.create_review(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_review_text TEXT := trim(p_review_text);
+    -- btrim with E' \t\r\n' strips spaces, tabs AND line breaks
+    -- (plain trim() only strips spaces)
+    v_review_text TEXT := btrim(p_review_text, E' \t\r\n');
 BEGIN
     -- 1. Required IDs
     IF p_member_id IS NULL OR p_product_id IS NULL THEN
@@ -163,7 +165,7 @@ DECLARE
     v_old_rating  INTEGER;
     v_old_text    TEXT;
     v_new_rating  INTEGER;
-    v_new_text    TEXT := NULLIF(trim(p_review_text), '');  -- blank counts as "not provided"
+    v_new_text    TEXT := NULLIF(btrim(p_review_text, E' \t\r\n'), '');  -- blank counts as "not provided"
 BEGIN
     -- 1. Required IDs
     IF p_member_id IS NULL OR p_review_id IS NULL THEN
